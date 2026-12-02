@@ -16,25 +16,34 @@ function authCard(inner) {
 
 export async function loginView(main) {
   if (state.me) { location.hash = '#/dashboard'; return; }
-  main.innerHTML = authCard(`
-    <form id="login-form" class="auth-form">
-      <label class="field"><span>Email</span>
-        <input type="email" name="email" required autocomplete="email" placeholder="you@company.test"></label>
-      <label class="field"><span>Password</span>
-        <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••"></label>
-      <div class="form-error" id="login-error" hidden></div>
-      <button class="btn btn-primary btn-block" type="submit">Sign in</button>
-      <div class="auth-links"><a href="#/forgot-password">Forgot password?</a></div>
-    </form>
-    <div class="auth-alt">New organization? <a href="#/register">Create one here</a></div>
-    <div class="demo-box">
-      <div class="demo-title">Demo accounts <span class="muted">(password: <code>Password123!</code>)</span></div>
-      <button class="demo-item" data-email="alice@acme.test"><b>Alice Chen</b> — Acme Corp · Administrator</button>
-      <button class="demo-item" data-email="bob@acme.test"><b>Bob Martinez</b> — Acme Corp · Member</button>
-      <button class="demo-item" data-email="dave@acme.test"><b>Dave Kim</b> — Acme Corp · Member, has a memo awaiting approval</button>
-      <button class="demo-item" data-email="frank@globex.test"><b>Frank Adeyemi</b> — Globex Industries · Administrator</button>
-    </div>
-    <p class="made-by" style="text-align:center;margin-top:18px;font-size:14px;">Made by <b style="color:#dc2626;">Salfi Bhuiyan</b></p>`);
+  main.classList.add('auth-center');
+  main.innerHTML = `<div class="login4">
+    <section class="login4-form">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5h14M5 10h14M5 15h9"/></svg></span>
+      <h2>Login</h2>
+      <p class="login4-sub">Sign in to your Inter-Office Memos workspace</p>
+      <form id="login-form">
+        <input type="email" name="email" required autocomplete="email" placeholder="Email" aria-label="Email">
+        <input type="password" name="password" required autocomplete="current-password" placeholder="Password" aria-label="Password">
+        <a class="login4-forgot" href="#/forgot-password">Forgot password?</a>
+        <div class="form-error" id="login-error" hidden></div>
+        <button class="login4-btn" type="submit">LOGIN</button>
+      </form>
+      <details class="demo-box">
+        <summary class="demo-title">Demo accounts <span class="muted">(password: <code>Password123!</code>)</span></summary>
+        <button class="demo-item" data-email="alice@acme.test"><b>Alice Chen</b> — Acme Corp · Administrator</button>
+        <button class="demo-item" data-email="bob@acme.test"><b>Bob Martinez</b> — Acme Corp · Member</button>
+        <button class="demo-item" data-email="dave@acme.test"><b>Dave Kim</b> — Acme Corp · Member, has a memo awaiting approval</button>
+        <button class="demo-item" data-email="frank@globex.test"><b>Frank Adeyemi</b> — Globex Industries · Administrator</button>
+      </details>
+      <p class="made-by">Made by <b>Salfi Bhuiyan</b></p>
+    </section>
+    <aside class="login4-hero">
+      <h2>Hello there</h2>
+      <p>New organization? Register it and start routing memos for review &amp; approval.</p>
+      <a class="login4-ghost" href="#/register">SIGN UP</a>
+    </aside>
+  </div>`;
 
   main.querySelector('.demo-box').addEventListener('click', (e) => {
     const btn = e.target.closest('.demo-item');
