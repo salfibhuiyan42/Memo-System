@@ -73,17 +73,28 @@ export async function dashboardView(main) {
   const me = state.me;
   const admin = me.user.role === 'admin';
 
+  const I = {
+    todo: 'M12 8v4l2.5 2.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+    flow: 'M5 12h4l3-7 3 14 3-7h1',
+    done: 'M20 6 9 17l-5-5',
+    users: 'M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5M16 11a3 3 0 1 0-2-5.2M17 14.5c2.5.3 4 2.4 4 5',
+    mine: 'M6 3h9l4 4v14H6V3Zm8 1.5V8h3.5M9 12h7M9 15.5h7',
+    bell: 'M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6Zm4 9a2 2 0 0 0 4 0',
+  };
   const statCards = admin
     ? `
-    ${statCard(d.counts.todo, 'Awaiting my action', 'warn')}
-    ${statCard(d.org_stats.pending_workflows, 'Pending workflows', 'blue')}
-    ${statCard(d.org_stats.by_status.approved || 0, 'Completed workflows', 'green')}
-    ${statCard(d.org_stats.active_users, 'Active users', 'violet')}`
+    ${statCard(d.counts.todo, 'Awaiting my action', 'warn', I.todo, '#/memos?scope=todo')}
+    ${statCard(d.org_stats.pending_workflows, 'Pending workflows', 'blue', I.flow, '#/memos?status=in_review')}
+    ${statCard(d.org_stats.by_status.approved || 0, 'Completed workflows', 'green', I.done, '#/memos?status=approved')}
+    ${statCard(d.org_stats.active_users, 'Active users', 'violet', I.users, '#/users')}`
     : `
-    ${statCard(d.counts.todo, 'Awaiting my action', 'warn')}
-    ${statCard(d.counts.mine_open, 'My open memos', 'blue')}
-    ${statCard(d.counts.participating_open, 'Reviewing with me', 'green')}
-    ${statCard(d.counts.unread, 'Unread alerts', 'violet')}`;
+    ${statCard(d.counts.todo, 'Awaiting my action', 'warn', I.todo, '#/memos?scope=todo')}
+    ${statCard(d.counts.mine_open, 'My open memos', 'blue', I.mine, '#/memos?scope=created')}
+    ${statCard(d.counts.participating_open, 'Reviewing with me', 'green', I.flow, '#/memos?scope=participating')}
+    ${statCard(d.counts.unread, 'Unread alerts', 'violet', I.bell, '#/notifications')}`;
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const firstName = me.user.name.split(/\s+/)[0];
 
   const byStatus = admin && d.org_stats.by_status
     ? `<div class="card pad">
@@ -102,14 +113,16 @@ export async function dashboardView(main) {
     : '';
 
   main.innerHTML = `
-    <div class="page-head">
-      <div><h2>${admin ? 'Organization dashboard' : 'Dashboard'}</h2>
-      <p class="muted">${esc(me.org.name)} · ${fmtDate(new Date().toISOString())}</p></div>
-      <a href="#/memos/new" class="btn btn-primary">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        New Memo</a>
+    <div class="hero-head">
+      <h2 class="hero-title"><span>${greet},</span> <span>${esc(firstName)}</span></h2>
+      <div class="stat-grid">${statCards}</div>
+      <div class="hero-actions">
+        <a href="#/memos/new" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          New memo</a>
+      </div>
     </div>
-    <div class="stat-grid">${statCards}</div>
+    <p class="muted hero-sub">${admin ? 'Organization dashboard' : 'Your dashboard'} · ${esc(me.org.name)} · ${fmtDate(new Date().toISOString())}</p>
     ${d.urgent.length ? `<div class="banner banner-red"><b>Urgent memos need attention.</b> ${d.urgent.length} urgent memo${d.urgent.length === 1 ? '' : 's'} currently open.</div>` : ''}
     <div class="dash-grid">
       <div class="card pad">
@@ -133,8 +146,12 @@ export async function dashboardView(main) {
   bindRowLinks(main);
 }
 
-function statCard(value, label, tone) {
-  return `<div class="stat stat-${tone}"><div class="stat-value">${value ?? 0}</div><div class="stat-label">${esc(label)}</div></div>`;
+function statCard(value, label, tone, icon, href) {
+  const iconHtml = icon ? `<span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg></span>` : '';
+  const body = `${iconHtml}<span><div class="stat-value">${value ?? 0}</div><div class="stat-label">${esc(label)}</div></span>`;
+  return href
+    ? `<a class="stat stat-${tone}" href="${href}">${body}</a>`
+    : `<div class="stat stat-${tone}">${body}</div>`;
 }
 
 function activityHtml(e) {
