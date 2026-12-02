@@ -16,7 +16,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 
 const server = spawn(process.execPath, ['server.js'], {
   cwd: ROOT,
-  env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA },
+  env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET_KEY: '' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let serverLog = '';

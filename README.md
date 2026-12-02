@@ -90,6 +90,7 @@ All configuration is optional; see [`.env.example`](.env.example):
 | `HOST` | `0.0.0.0` | Bind interface |
 | `DATA_DIR` | `./data` | Database + uploads location (mount as a volume in production) |
 | `UPLOAD_DIR` | `<DATA_DIR>/uploads` | Uploaded files |
+| `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` | unset (check is off) | Cloudflare Turnstile bot check on login, sign-up and forgot-password |
 
 ## Deployment
 

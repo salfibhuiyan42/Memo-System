@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { setMe } from '../app.js';
 import { state } from '../state.js';
+import { mountTurnstile } from '../turnstile.js';
 import { esc, toast } from '../ui.js';
 
 function authCard(inner) {
@@ -31,6 +32,7 @@ function authSplitView(main, mode) {
         <input type="email" name="email" required autocomplete="email" placeholder="Email" aria-label="Email">
         <input type="password" name="password" required autocomplete="current-password" placeholder="Password" aria-label="Password">
         <a class="login4-forgot" href="#/forgot-password">Forgot password?</a>
+        <div class="turnstile" id="login-captcha"></div>
         <div class="form-error" id="login-error" hidden></div>
         <button class="login4-btn" type="submit">LOGIN</button>
       </form>
@@ -64,6 +66,7 @@ function authSplitView(main, mode) {
           <input type="email" name="email" required autocomplete="email" placeholder="Email *" aria-label="Email">
           <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Password * (min 8)" aria-label="Password">
         </div>
+        <div class="turnstile" id="register-captcha"></div>
         <div class="form-error" id="reg-error" hidden></div>
         <button class="login4-btn" type="submit">SIGN UP</button>
       </form>
@@ -85,9 +88,14 @@ function authSplitView(main, mode) {
   </div>`;
 
   const card = main.querySelector('.login4');
+  // Each form's check starts when that form is first shown, so it is measured at its real width.
+  const captcha = {};
+  const startCaptcha = (m) => { captcha[m] ||= mountTurnstile(main.querySelector(`#${m}-captcha`), m); };
+  startCaptcha(mode);
   const setMode = (next) => {
     card.classList.remove('mode-login', 'mode-register');
     card.classList.add(`mode-${next}`);
+    startCaptcha(next);
     card.querySelector('.login4-login').setAttribute('aria-hidden', next !== 'login');
     card.querySelector('.login4-register').setAttribute('aria-hidden', next !== 'register');
     const hash = `#/${next === 'login' ? 'login' : 'register'}`;
@@ -109,9 +117,11 @@ function authSplitView(main, mode) {
     errEl.hidden = true;
     const fd = new FormData(e.target);
     try {
-      setMe(await api('/auth/login', { method: 'POST', body: { email: fd.get('email'), password: fd.get('password') } }));
+      setMe(await api('/auth/login', { method: 'POST', body: { email: fd.get('email'), password: fd.get('password'), captcha: captcha.login.token() } }));
+      Object.values(captcha).forEach((c) => c.remove());
       location.hash = '#/dashboard';
     } catch (err) {
+      captcha.login.reset();
       errEl.textContent = err.message;
       errEl.hidden = false;
     }
@@ -126,6 +136,7 @@ function authSplitView(main, mode) {
       setMe(await api('/auth/register-org', {
         method: 'POST',
         body: {
+          captcha: captcha.register.token(),
           org: {
             name: fd.get('org_name'), slug: fd.get('slug'), contact_email: fd.get('contact_email'),
             contact_phone: fd.get('contact_phone'), address: fd.get('address'),
@@ -136,9 +147,11 @@ function authSplitView(main, mode) {
           },
         },
       }));
+      Object.values(captcha).forEach((c) => c.remove());
       toast('Organization created — welcome!');
       location.hash = '#/dashboard';
     } catch (err) {
+      captcha.register.reset();
       errEl.textContent = err.message;
       errEl.hidden = false;
     }

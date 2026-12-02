@@ -553,6 +553,11 @@ a.stat:hover .stat-icon { transform: scale(1.06); }
 .login4-forgot { font-size: .86rem; color: #212625; opacity: .55; padding-top: 4px; }
 .login4-forgot:hover { opacity: 1; }
 .login4-form .form-error { width: 100%; }
+.turnstile { width: 100%; display: flex; justify-content: center; }
+.turnstile:not(.turnstile-on) { display: none; }
+.turnstile.turnstile-on { min-height: 65px; }
+.turnstile > div { width: 100%; text-align: center; }
+.auth-form .turnstile { width: auto; margin: 0 -6px 14px; }
 .login4-btn {
   width: 170px; margin-top: 6px; padding: 14px 0; border: 0; border-radius: 32px; cursor: pointer;
   background: #212625; color: #f9f9f9; font: inherit; font-weight: 600; letter-spacing: 1px; transition: background .2s, transform .1s;

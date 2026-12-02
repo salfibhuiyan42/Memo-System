@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { state } from '../state.js';
 import { setMe } from '../app.js';
+import { mountTurnstile } from '../turnstile.js';
 import { esc, fmtDate, fmtDateTime, roleBadge, toast, openModal, closeModal, confirmDialog, emptyState } from '../ui.js';
 
 // ---------- my profile (spec §2.2) ------------------------------------------
@@ -70,6 +71,7 @@ export async function forgotPasswordView(main) {
       <h2 class="auth-h2">Reset a forgotten password</h2>
       <p class="muted">Enter your account email. A password-reset link will be generated.</p>
       <label class="field"><span>Email</span><input type="email" name="email" required placeholder="you@company.test"></label>
+      <div class="turnstile" id="forgot-captcha"></div>
       <div class="form-error" id="fp-error" hidden></div>
       <button class="btn btn-primary btn-block" type="submit">Generate reset link</button>
     </form>
@@ -81,22 +83,25 @@ export async function forgotPasswordView(main) {
     <div class="auth-alt"><a href="#/login">Back to sign in</a></div>
   </div>`;
 
+  const captcha = mountTurnstile(main.querySelector('#forgot-captcha'), 'forgot');
   main.querySelector('#forgot-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = main.querySelector('#fp-error');
     errEl.hidden = true;
     try {
-      const r = await api('/auth/forgot-password', { method: 'POST', body: { email: new FormData(e.target).get('email') } });
+      const r = await api('/auth/forgot-password', { method: 'POST', body: { email: new FormData(e.target).get('email'), captcha: captcha.token() } });
       if (r.reset_link) {
+        captcha.remove();
         main.querySelector('#forgot-form').hidden = true;
         main.querySelector('#fp-result').hidden = false;
         main.querySelector('#fp-link').value = r.reset_link;
         main.querySelector('#fp-go').href = r.reset_link;
       } else {
+        captcha.reset();
         errEl.textContent = 'No reset link was generated for that email. Check the address (an administrator can also reset your password).';
         errEl.hidden = false;
       }
-    } catch (err) { errEl.textContent = err.message; errEl.hidden = false; }
+    } catch (err) { captcha.reset(); errEl.textContent = err.message; errEl.hidden = false; }
   });
 }
 

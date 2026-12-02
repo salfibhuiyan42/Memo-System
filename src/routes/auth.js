@@ -6,8 +6,12 @@ import {
 } from '../auth.js';
 import { logEvent, notify, unreadCount } from '../log.js';
 import { bad, HttpError, genToken, isEmail, nowISO, slugify, str } from '../util.js';
+import { requireHuman, turnstileSiteKey } from '../turnstile.js';
 
 export const authRouter = Router();
+
+// Public: tells the sign-in pages whether to show the Turnstile check.
+authRouter.get('/captcha', (_req, res) => res.json({ site_key: turnstileSiteKey }));
 
 export function mePayload(userId) {
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
@@ -35,7 +39,7 @@ function audit(user, action, details) {
   logEvent({ org_id: user.org_id, actor_id: user.id, actor_name: user.name, action, details });
 }
 
-authRouter.post('/register-org', (req, res) => {
+authRouter.post('/register-org', requireHuman('register'), (req, res) => {
   const o = req.body?.org || {};
   const a = req.body?.admin || {};
   const name = str(o.name, 120);
@@ -77,7 +81,7 @@ authRouter.post('/register-org', (req, res) => {
   res.json(mePayload(userId));
 });
 
-authRouter.post('/login', (req, res) => {
+authRouter.post('/login', requireHuman('login'), (req, res) => {
   const email = str(req.body?.email, 200).toLowerCase();
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
@@ -147,7 +151,7 @@ authRouter.post('/change-password', requireAuth, (req, res) => {
 
 // ---- forgot / reset password (spec §2.2) ----------------------------------
 
-authRouter.post('/forgot-password', (req, res) => {
+authRouter.post('/forgot-password', requireHuman('forgot'), (req, res) => {
   const email = str(req.body?.email, 200).toLowerCase();
   const generic = { ok: true, message: 'If that email belongs to an account, a reset link has been generated.' };
   const user = db.prepare('SELECT * FROM users WHERE email = ? AND status != ?').get(email, 'inactive');
