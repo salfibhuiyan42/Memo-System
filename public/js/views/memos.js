@@ -31,6 +31,32 @@ export function memoRowHtml(m, { showAction = false } = {}) {
   </tr>`;
 }
 
+// Compact two-line row for the dashboard's half-width cards, where the full
+// seven-column table does not fit.
+function dashMemoHtml(m, { showAction = false } = {}) {
+  const inReview = m.status === 'in_review';
+  const progress = m.steps_total ? `${m.steps_done}/${m.steps_total} steps` : '';
+  const action = showAction && inReview
+    ? `<span class="chip chip-type">${m.active_action_type === 'review' ? 'Review needed' : 'Approval needed'}</span>`
+    : '';
+  const waiting = inReview && m.active_step_name
+    ? `With ${esc(m.active_step_name)}${showAction && m.age_pending != null ? ` · waiting ${fmtAge(m.age_pending)}` : ''}`
+    : `Updated ${timeAgo(m.updated_at)}`;
+  return `
+  <a class="dmemo" href="#/memos/${m.id}">
+    <div class="dmemo-main">
+      <div class="row-title">${m.awaiting_me ? '<span class="dot-attention" title="Awaiting your action"></span>' : ''}${esc(m.title)}</div>
+      <div class="dmemo-meta"><span class="mono">${esc(m.ref_no)}</span> · ${esc(m.creator_name)}${m.department_name ? ` · ${esc(m.department_name)}` : ''}</div>
+      <div class="row-sub">${priorityBadge(m.priority)} ${action}${m.category_name ? `<span class="chip">${esc(m.category_name)}</span>` : ''}</div>
+    </div>
+    <div class="dmemo-side">
+      ${statusBadge(displayStatus(m))}
+      ${progress ? `<span class="muted small">${progress}</span>` : ''}
+      <span class="muted small">${waiting}</span>
+    </div>
+  </a>`;
+}
+
 function bindRowLinks(root) {
   root.querySelectorAll('[data-href]').forEach((el) => {
     el.addEventListener('click', (e) => {
@@ -88,15 +114,15 @@ export async function dashboardView(main) {
     <div class="dash-grid">
       <div class="card pad">
         <h3 class="card-title">Awaiting your action</h3>
-        ${d.awaiting.length ? `<table class="table"><tbody>${d.awaiting.map((m) => memoRowHtml(m, { showAction: true })).join('')}</tbody></table>` : emptyState('✓', 'Nothing waiting on you', 'Memos that need your decision will appear here.')}
+        ${d.awaiting.length ? `<div class="dmemo-list">${d.awaiting.map((m) => dashMemoHtml(m, { showAction: true })).join('')}</div>` : emptyState('✓', 'Nothing waiting on you', 'Memos that need your decision will appear here.')}
       </div>
       <div class="card pad">
         <h3 class="card-title">Recent memos</h3>
-        ${d.recent.length ? `<table class="table"><tbody>${d.recent.map((m) => memoRowHtml(m)).join('')}</tbody></table>` : emptyState('📄', 'No memos yet', 'Create your first memo to get started.')}
+        ${d.recent.length ? `<div class="dmemo-list">${d.recent.map((m) => dashMemoHtml(m)).join('')}</div>` : emptyState('📄', 'No memos yet', 'Create your first memo to get started.')}
       </div>
       <div class="card pad">
         <h3 class="card-title">Recently completed</h3>
-        ${d.completed.length ? `<table class="table"><tbody>${d.completed.map((m) => memoRowHtml(m)).join('')}</tbody></table>` : emptyState('🏁', 'No completed memos yet')}
+        ${d.completed.length ? `<div class="dmemo-list">${d.completed.map((m) => dashMemoHtml(m)).join('')}</div>` : emptyState('🏁', 'No completed memos yet')}
       </div>
       <div class="card pad">
         <h3 class="card-title">Recent activity</h3>

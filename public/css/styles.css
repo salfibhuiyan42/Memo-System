@@ -287,6 +287,27 @@ select.input { appearance: auto; }
 .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 @media (max-width: 1000px) { .dash-grid { grid-template-columns: 1fr; } }
 .dash-grid .card.pad { margin-bottom: 0; }
+.dash-grid > * { min-width: 0; }
+/* compact memo rows used in the dashboard cards */
+.dmemo-list { display: flex; flex-direction: column; }
+.dmemo {
+  display: flex; gap: 14px; align-items: flex-start; justify-content: space-between;
+  padding: 12px 10px; margin: 0 -10px; border-radius: 10px; color: inherit; border-bottom: 1px solid var(--border);
+}
+.dmemo:last-child { border-bottom: none; }
+.dmemo:hover { background: #f7f9ff; text-decoration: none; }
+.dmemo-main { min-width: 0; flex: 1; }
+.dmemo-main .row-title { overflow-wrap: anywhere; }
+.dmemo-meta { font-size: .8rem; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+.dmemo-meta .mono { font-size: .78rem; }
+.dmemo-main .row-sub { flex-wrap: wrap; }
+.dmemo-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; flex: 0 0 auto; max-width: 45%; }
+@media (max-width: 520px) {
+  .dmemo { flex-direction: column; gap: 8px; }
+  .dmemo-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; max-width: none; text-align: left; }
+}
+/* wide tables scroll sideways inside their card instead of being cut off */
+.card:has(.table) { overflow-x: auto; }
 .status-bars { display: flex; flex-direction: column; gap: 8px; }
 .status-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px; color: inherit; }
 .status-bar:hover { background: var(--bg); text-decoration: none; }
