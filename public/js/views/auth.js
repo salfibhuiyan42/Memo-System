@@ -33,7 +33,8 @@ export async function loginView(main) {
       <button class="demo-item" data-email="bob@acme.test"><b>Bob Martinez</b> — Acme Corp · Member</button>
       <button class="demo-item" data-email="dave@acme.test"><b>Dave Kim</b> — Acme Corp · Member, has a memo awaiting approval</button>
       <button class="demo-item" data-email="frank@globex.test"><b>Frank Adeyemi</b> — Globex Industries · Administrator</button>
-    </div>`);
+    </div>
+    <p class="made-by" style="text-align:center;margin-top:18px;font-size:14px;">Made by <b style="color:#dc2626;">Salfi Bhuiyan</b></p>`);
 
   main.querySelector('.demo-box').addEventListener('click', (e) => {
     const btn = e.target.closest('.demo-item');
