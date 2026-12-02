@@ -344,10 +344,22 @@ select.input { appearance: auto; }
 /* ---- login (split card) ---- */
 .auth-wrap.auth-center { align-items: center; background: #f3f3f1; }
 .login4 {
-  width: 100%; max-width: 880px; min-height: 540px; display: grid; grid-template-columns: 1fr 1fr;
+  position: relative; width: 100%; max-width: 900px; min-height: 560px; display: grid; grid-template-columns: 1fr 1fr;
   background: #fff; border: 8px solid #fff; border-radius: 24px; color: #212625;
   box-shadow: 0 12px 80px rgba(41, 30, 113, .12); overflow: hidden;
 }
+/* sliding: forms sit side by side, the photo panel covers whichever one is inactive */
+.login4-login { grid-column: 1; grid-row: 1; }
+.login4-register { grid-column: 2; grid-row: 1; }
+.login4-form { transition: opacity .65s ease-in-out, transform .65s ease-in-out, visibility .65s; }
+.login4.mode-login .login4-register { opacity: 0; visibility: hidden; transform: translateX(-60px); }
+.login4.mode-register .login4-login { opacity: 0; visibility: hidden; transform: translateX(60px); }
+.login4-section {
+  width: 100%; text-align: left; font-size: .72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; color: #96959e; margin-top: 2px;
+}
+.login4-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.login4-wide { grid-column: 1 / -1; }
 .login4 h2 { margin: 0; font-weight: 600; }
 .login4-form {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -378,33 +390,50 @@ select.input { appearance: auto; }
 .made-by { margin: 0; font-size: .9rem; color: #212625; }
 .made-by b { color: #dc2626; }
 .login4-hero {
-  position: relative; border-radius: 18px; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 16px; padding: 32px 36px; text-align: center; color: #f9f9f9;
+  position: absolute; z-index: 2; top: 0; bottom: 0; left: 0; width: 50%;
+  border-radius: 18px; color: #f9f9f9; transition: transform .65s ease-in-out;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500' preserveAspectRatio='none'%3E%3Cpath d='M0 300 L60 250 L110 280 L180 200 L240 260 L300 215 L360 250 L400 230 L400 500 L0 500Z' fill='rgb(70,84,82)' fill-opacity='.75'/%3E%3Cpath d='M0 360 L70 320 L130 345 L200 290 L270 340 L340 305 L400 330 L400 500 L0 500Z' fill='rgb(52,62,58)' fill-opacity='.9'/%3E%3Cpath d='M0 420 L90 385 L160 410 L250 370 L320 400 L400 380 L400 500 L0 500Z' fill='rgb(78,66,48)'/%3E%3Cpath d='M0 470 L120 445 L220 465 L310 440 L400 455 L400 500 L0 500Z' fill='rgb(48,40,30)'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat,
     linear-gradient(180deg, #3d4a4c 0%, #6f7d7c 38%, #9aa39c 55%, #59604f 100%);
   overflow: hidden;
 }
 .login4-hero::before { content: ""; position: absolute; inset: 0; background: rgba(20, 24, 24, .28); }
-.login4-hero > * { position: relative; }
+.login4.mode-login .login4-hero { transform: translateX(100%); }
+.login4.mode-register .login4-hero { transform: translateX(0); }
+.login4-msg {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px; padding: 32px 36px; text-align: center; transition: opacity .65s ease-in-out, transform .65s ease-in-out, visibility .65s;
+}
+.login4.mode-login .msg-register, .login4.mode-register .msg-login { opacity: 0; visibility: hidden; }
+.login4.mode-login .msg-register { transform: translateX(-40px); }
+.login4.mode-register .msg-login { transform: translateX(40px); }
 .login4-hero h2 { font-size: 1.7rem; }
 .login4-hero p { margin: 0 0 6px; max-width: 280px; line-height: 1.5; opacity: .9; }
 .login4-ghost {
-  padding: 12px 40px; border: 1px solid #f9f9f9; border-radius: 32px; color: inherit;
-  letter-spacing: 1px; font-size: .9rem; transition: .3s;
+  padding: 12px 40px; border: 1px solid #f9f9f9; border-radius: 32px; color: inherit; background: transparent;
+  letter-spacing: 1px; font: inherit; font-size: .9rem; cursor: pointer; transition: .3s;
 }
-.login4-ghost:hover { background: #f9f9f9; color: #212625; text-decoration: none; }
+.login4-ghost:hover { background: #f9f9f9; color: #212625; }
 
-/* mobile: photo panel becomes a banner on top, form below */
+/* mobile: photo panel becomes a banner on top, active form below */
 @media (max-width: 760px) {
   .auth-wrap.auth-center { align-items: flex-start; padding: 16px 12px; }
-  .login4 { grid-template-columns: 1fr; min-height: 0; border-width: 6px; border-radius: 22px; }
-  .login4-hero { order: -1; min-height: 220px; padding: 26px 22px; gap: 10px; }
+  .login4 { display: flex; flex-direction: column; min-height: 0; border-width: 6px; border-radius: 22px; }
+  .login4-hero { position: relative; width: auto; order: -1; min-height: 220px; transform: none !important; }
+  .login4-msg { padding: 26px 22px; gap: 10px; }
   .login4-hero h2 { font-size: 1.4rem; }
   .login4-hero p { font-size: .9rem; }
   .login4-ghost { padding: 10px 30px; font-size: .82rem; }
   .login4-form { padding: 24px 16px 20px; }
+  .login4.mode-login .login4-register, .login4.mode-register .login4-login { display: none; }
+  .login4.mode-login .login4-login, .login4.mode-register .login4-register { animation: login4-in .5s ease; }
   .login4-btn { width: 100%; }
+}
+@media (max-width: 420px) { .login4-grid { grid-template-columns: 1fr; } }
+@keyframes login4-in { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) {
+  .login4-hero, .login4-form, .login4-msg { transition: none; }
+  .login4-form { animation: none !important; }
 }
 
 /* ============ memo form / workflow builder ============ */

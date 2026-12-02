@@ -14,12 +14,17 @@ function authCard(inner) {
   </div>`;
 }
 
-export async function loginView(main) {
+const BRAND_MARK = `<span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5h14M5 10h14M5 15h9"/></svg></span>`;
+
+// Login and sign-up share one sliding card. Switching between them animates in
+// place and only updates the address bar (pushState), so the router does not
+// rebuild the page mid-animation.
+function authSplitView(main, mode) {
   if (state.me) { location.hash = '#/dashboard'; return; }
   main.classList.add('auth-center');
-  main.innerHTML = `<div class="login4">
-    <section class="login4-form">
-      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5h14M5 10h14M5 15h9"/></svg></span>
+  main.innerHTML = `<div class="login4 mode-${mode}">
+    <section class="login4-form login4-login" aria-hidden="${mode !== 'login'}">
+      ${BRAND_MARK}
       <h2>Login</h2>
       <p class="login4-sub">Sign in to your Inter-Office Memos workspace</p>
       <form id="login-form">
@@ -38,18 +43,64 @@ export async function loginView(main) {
       </details>
       <p class="made-by">Made by <b>Salfi Bhuiyan</b></p>
     </section>
+
+    <section class="login4-form login4-register" aria-hidden="${mode !== 'register'}">
+      ${BRAND_MARK}
+      <h2>Sign Up</h2>
+      <p class="login4-sub">Register your organization</p>
+      <form id="reg-form">
+        <div class="login4-section">Organization</div>
+        <div class="login4-grid">
+          <input name="org_name" required placeholder="Organization name *" aria-label="Organization name">
+          <input name="slug" placeholder="Identifier (e.g. acme)" pattern="[a-z0-9-]*" aria-label="Identifier">
+          <input type="email" name="contact_email" placeholder="Contact email" aria-label="Contact email">
+          <input name="contact_phone" placeholder="Contact phone" aria-label="Contact phone">
+          <input class="login4-wide" name="address" placeholder="Address" aria-label="Address">
+        </div>
+        <div class="login4-section">Administrator account</div>
+        <div class="login4-grid">
+          <input name="admin_name" required placeholder="Full name *" aria-label="Full name">
+          <input name="job_title" placeholder="Job title" aria-label="Job title">
+          <input type="email" name="email" required autocomplete="email" placeholder="Email *" aria-label="Email">
+          <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Password * (min 8)" aria-label="Password">
+        </div>
+        <div class="form-error" id="reg-error" hidden></div>
+        <button class="login4-btn" type="submit">SIGN UP</button>
+      </form>
+      <p class="made-by">Made by <b>Salfi Bhuiyan</b></p>
+    </section>
+
     <aside class="login4-hero">
-      <h2>Hello there</h2>
-      <p>New organization? Register it and start routing memos for review &amp; approval.</p>
-      <a class="login4-ghost" href="#/register">SIGN UP</a>
+      <div class="login4-msg msg-login">
+        <h2>Hello there</h2>
+        <p>New organization? Register it and start routing memos for review &amp; approval.</p>
+        <button type="button" class="login4-ghost" data-go="register">SIGN UP</button>
+      </div>
+      <div class="login4-msg msg-register">
+        <h2>Welcome back</h2>
+        <p>Already registered? Log in to review and approve your memos.</p>
+        <button type="button" class="login4-ghost" data-go="login">LOGIN</button>
+      </div>
     </aside>
   </div>`;
+
+  const card = main.querySelector('.login4');
+  const setMode = (next) => {
+    card.classList.remove('mode-login', 'mode-register');
+    card.classList.add(`mode-${next}`);
+    card.querySelector('.login4-login').setAttribute('aria-hidden', next !== 'login');
+    card.querySelector('.login4-register').setAttribute('aria-hidden', next !== 'register');
+    const hash = `#/${next === 'login' ? 'login' : 'register'}`;
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  card.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.go)));
 
   main.querySelector('.demo-box').addEventListener('click', (e) => {
     const btn = e.target.closest('.demo-item');
     if (!btn) return;
-    main.querySelector('[name=email]').value = btn.dataset.email;
-    main.querySelector('[name=password]').value = 'Password123!';
+    main.querySelector('#login-form [name=email]').value = btn.dataset.email;
+    main.querySelector('#login-form [name=password]').value = 'Password123!';
   });
 
   main.querySelector('#login-form').addEventListener('submit', async (e) => {
@@ -65,32 +116,6 @@ export async function loginView(main) {
       errEl.hidden = false;
     }
   });
-}
-
-export async function registerView(main) {
-  if (state.me) { location.hash = '#/dashboard'; return; }
-  main.innerHTML = authCard(`
-    <form id="reg-form" class="auth-form">
-      <h2 class="auth-h2">Register your organization</h2>
-      <div class="reg-section">Organization</div>
-      <div class="reg-grid">
-        <label class="field"><span>Name *</span><input name="org_name" required placeholder="Acme Corporation"></label>
-        <label class="field"><span>Identifier (slug)</span><input name="slug" placeholder="acme" pattern="[a-z0-9-]*"></label>
-        <label class="field"><span>Contact email</span><input type="email" name="contact_email" placeholder="admin@acme.test"></label>
-        <label class="field"><span>Contact phone</span><input name="contact_phone" placeholder="+1 (555) 010-2030"></label>
-        <label class="field reg-address"><span>Address</span><input name="address" placeholder="400 Founders Way, Springfield"></label>
-      </div>
-      <div class="reg-section">Administrator account</div>
-      <div class="reg-grid">
-        <label class="field"><span>Full name *</span><input name="admin_name" required placeholder="Alice Chen"></label>
-        <label class="field"><span>Job title</span><input name="job_title" placeholder="Chief Operating Officer"></label>
-        <label class="field"><span>Email *</span><input type="email" name="email" required placeholder="alice@acme.test"></label>
-        <label class="field"><span>Password * <em class="muted">(min 8 chars)</em></span><input type="password" name="password" required minlength="8"></label>
-      </div>
-      <div class="form-error" id="reg-error" hidden></div>
-      <button class="btn btn-primary btn-block" type="submit">Create organization</button>
-    </form>
-    <div class="auth-alt">Already have an account? <a href="#/login">Sign in</a></div>`);
 
   main.querySelector('#reg-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -118,6 +143,14 @@ export async function registerView(main) {
       errEl.hidden = false;
     }
   });
+}
+
+export async function loginView(main) {
+  authSplitView(main, 'login');
+}
+
+export async function registerView(main) {
+  authSplitView(main, 'register');
 }
 
 export async function acceptInviteView(main) {
