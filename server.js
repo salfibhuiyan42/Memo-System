@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +14,8 @@ seedIfEmpty();
 
 const app = express();
 app.disable('x-powered-by');
+// Brotli or gzip for pages, scripts, styles and API replies (whichever the browser accepts).
+app.use(compression());
 app.use(express.json({ limit: '2mb' }));
 app.use(attachUser);
 app.use('/api', apiRouter);

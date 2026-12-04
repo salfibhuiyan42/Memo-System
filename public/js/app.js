@@ -267,6 +267,24 @@ function bindShell(active) {
   }
 }
 
+// Loading placeholders shaped like the page that is coming.
+function skeletonHtml(hash) {
+  const bar = (w, cls = '') => `<span class="sk sk-line${cls}" style="width:${w}"></span>`;
+  const rows = (n) => Array.from({ length: n }, (_, i) => `
+    <div class="sk-row"><span class="sk sk-dot"></span><div class="sk-grow">${bar(`${72 - (i % 3) * 14}%`)}${bar(`${40 - (i % 2) * 12}%`, ' sk-small')}</div></div>`).join('');
+  const head = `<div class="page-head"><div class="sk-grow">${bar('min(320px, 70%)', ' sk-title')}${bar('min(440px, 90%)')}</div></div>`;
+  let body;
+  if (hash === '#/dashboard') {
+    body = `<div class="card pad sk-stats">${Array.from({ length: 4 }, () => `<div class="sk-stat"><span class="sk sk-dot sk-big"></span><div class="sk-grow">${bar('60%', ' sk-title')}${bar('80%', ' sk-small')}</div></div>`).join('')}</div>
+      <div class="dash-grid"><div class="card pad">${bar('40%')}${rows(4)}</div><div class="card pad">${bar('40%')}${rows(4)}</div></div>`;
+  } else if (/^#\/memos\/\d+/.test(hash)) {
+    body = `<div class="detail-grid"><div class="card pad">${bar('50%', ' sk-title')}${bar('95%')}${bar('90%')}${bar('92%')}${bar('70%')}</div><div class="card pad">${bar('40%')}${rows(3)}</div></div>`;
+  } else {
+    body = `<div class="card pad">${rows(6)}</div>`;
+  }
+  return `<div class="skeleton" aria-busy="true"><span class="sr-only">Loading…</span>${head}${body}</div>`;
+}
+
 export function stopPolling() {
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
 }
@@ -288,6 +306,11 @@ async function route() {
       bindShell(hash);
     }
     const main = document.getElementById('main');
+    // Grey placeholders while the page waits for data. Only shown if it takes a
+    // moment, so fast pages don't flash.
+    const skel = r.pub ? 0 : setTimeout(() => {
+      if (main.isConnected && !main.childElementCount) main.innerHTML = skeletonHtml(hash);
+    }, 120);
     try {
       await r.view(main, m);
     } catch (err) {
@@ -300,6 +323,8 @@ async function route() {
       main.innerHTML = `<div class="card pad"><h3>Something went wrong</h3><p class="muted">${esc(err.message)}</p>
         <a class="btn btn-primary" href="#/dashboard">Back to dashboard</a></div>`;
       toast(err.message, 'err');
+    } finally {
+      clearTimeout(skel);
     }
     window.scrollTo(0, 0);
     return;
