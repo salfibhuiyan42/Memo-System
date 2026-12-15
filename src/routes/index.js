@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from './router.js';
 import { authRouter } from './auth.js';
 import { adminRouter } from './admin.js';
 import { memosRouter } from './memos.js';

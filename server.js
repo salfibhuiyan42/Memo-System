@@ -5,20 +5,23 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { attachUser } from './src/auth.js';
 import { apiRouter } from './src/routes/index.js';
+import { asyncSafe } from './src/routes/router.js';
+import { db } from './src/db.js';
 import { seedIfEmpty } from './src/seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
-seedIfEmpty();
+await seedIfEmpty();
+console.log(`Database: ${db.kind() === 'postgres' ? 'Postgres (DATABASE_URL)' : 'embedded PGlite in DATA_DIR'}`);
 
 const app = express();
 app.disable('x-powered-by');
 // Brotli or gzip for pages, scripts, styles and API replies (whichever the browser accepts).
 app.use(compression());
 app.use(express.json({ limit: '2mb' }));
-app.use(attachUser);
-app.use('/api', apiRouter);
+// Only API calls need the signed-in user; static files skip the database.
+app.use('/api', asyncSafe(attachUser), apiRouter);
 
 app.use(express.static(PUBLIC_DIR, { index: 'index.html', etag: true, lastModified: true, setHeaders(res, p) { res.setHeader('Cache-Control', 'no-cache'); } }));
 

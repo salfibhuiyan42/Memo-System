@@ -5,23 +5,25 @@ memos, sequential approval/review workflows, comments, attachments,
 notifications, reporting and audit — built for **CSE226 (Foundations of Vibe
 Coding), North South University, Summer 2026**.
 
-**Stack:** Node.js 22+ · Express · SQLite (built-in `node:sqlite`, zero native
-dependencies) · vanilla-JS single-page frontend (no build step) · Multer file
-uploads · scrypt password hashing · cookie sessions.
+**Stack:** Node.js 22+ · Express · PostgreSQL ([Neon](https://neon.tech) in
+production, embedded [PGlite](https://pglite.dev) locally) · vanilla-JS
+single-page frontend (no build step) · Multer file uploads stored in the
+database · scrypt password hashing · cookie sessions.
 
 ---
 
 ## Quick start (local)
 
-Requirements: **Node.js ≥ 22.13** (uses the built-in SQLite driver — no
-database server to install). Check with `node --version`.
+Requirements: **Node.js ≥ 22.13**. Check with `node --version`. No database
+server to install: without `DATABASE_URL` the app runs an embedded Postgres
+(PGlite) stored in `data/pgdata`.
 
 ```bash
-npm install       # installs express + multer only
+npm install
 npm start         # starts http://localhost:3000
 ```
 
-On first start the app creates `data/memo.sqlite`, applies the schema
+On first start the app creates the database, applies the schema
 (`docs/schema.sql`) and seeds demo data automatically. That's it — no external
 services, no environment variables required.
 
@@ -48,7 +50,7 @@ other's users, memos, activity or attachments.
 
 ```bash
 npm run dev          # start with auto-restart on file changes
-npm run smoke        # end-to-end API test suite (83 checks) on a scratch database
+npm run smoke        # end-to-end API test suite (90 checks) on a scratch database
 npm run seed:reset   # wipe all data and re-seed the demo tenants
 npm run seed         # seed only if the database is empty
 node scripts/export-schema.mjs   # regenerate docs/schema.sql from the live DB
@@ -88,25 +90,28 @@ All configuration is optional; see [`.env.example`](.env.example):
 |---|---|---|
 | `PORT` | `3000` | HTTP port |
 | `HOST` | `0.0.0.0` | Bind interface |
-| `DATA_DIR` | `./data` | Database + uploads location (mount as a volume in production) |
-| `UPLOAD_DIR` | `<DATA_DIR>/uploads` | Uploaded files |
+| `DATABASE_URL` | unset | Postgres connection string (e.g. Neon). Unset = embedded PGlite in `DATA_DIR` |
+| `PG_POOL_MAX` | `5` | Max Postgres connections |
+| `DATA_DIR` | `./data` | Where the embedded database lives when `DATABASE_URL` is unset |
 | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` | unset (check is off) | Cloudflare Turnstile bot check on login, sign-up and forgot-password |
 
 ## Deployment
 
-The app is a single Node process with a file-based database — it deploys
-anywhere Node runs. **Deploy the `data/` directory on a persistent volume** so
-memos and uploads survive restarts.
+The app is a single Node process. In production set **`DATABASE_URL`** to a
+Postgres database (the live site uses a free Neon project). Memos, users and
+uploaded files (logos, attachments) are all stored in the database, so they
+survive restarts and redeploys even on hosts whose disk is wiped, like
+Render's free plan.
 
 **Render / Railway (fastest):** create a Node service from this repo →
-build `npm install`, start `npm start`. Add a disk mounted at `/app/data`
-(Render: "Disk"; Railway: volume service). HTTPS is automatic.
+build `npm install`, start `npm start`, and add the `DATABASE_URL`
+environment variable. No disk is needed. HTTPS is automatic.
 
 **Docker (any host / Fly.io / VPS):**
 
 ```bash
 docker build -t memo-system .
-docker run -p 3000:3000 -v memo-data:/app/data memo-system
+docker run -p 3000:3000 -e DATABASE_URL="postgresql://..." memo-system
 ```
 
 **Behind a reverse proxy (nginx/Caddy/Cloudflare):** proxy to `PORT`; the app
@@ -114,17 +119,18 @@ trusts `x-forwarded-proto`, so invite/reset links use HTTPS automatically.
 Always terminate TLS at the proxy — production traffic must be HTTPS.
 
 Email (invites, password resets) is intentionally link-based: the admin copies
-the invite link to the user, and the forgot-password flow surfaces the reset
-link. To send real email instead, plug the link into any SMTP/transactional
-mail provider at the two marked places in `src/routes/auth.js` and
-`src/routes/admin.js`.
+the invite link to the user. Forgot-password notifies the organization's
+administrators, and one of them creates a one-hour, single-use reset link in
+Users → Edit; it is never shown to the person requesting it. To send real
+email instead, plug the links into any SMTP/transactional mail provider in
+`src/routes/auth.js` and `src/routes/admin.js`.
 
 ## Project layout
 
 ```
 server.js               Express bootstrap, static hosting, SPA fallback, error handling
 src/
-  db.js                 SQLite schema + auto-migrations + transaction helper
+  db.js                 Postgres pool or embedded PGlite, schema, transaction helper
   auth.js               scrypt hashing, cookie sessions, auth middleware
   log.js                Audit events + notifications helpers
   seed.js               Demo data (2 tenants, 7 users, 6 memos, templates, categories)
@@ -138,7 +144,7 @@ src/
                         comments, attachments
     misc.js             notifications, delegations, attachment download, dashboard
 public/                 No-build vanilla-JS SPA (hash router, ES modules)
-scripts/smoke.mjs       83-check end-to-end API test suite
+scripts/smoke.mjs       90-check end-to-end API test suite
 docs/schema.sql         Full database schema
 docs/PROJECT_DOCUMENTATION.md   Implementation write-up (architecture, DB design,
                         workflow design, security, limitations)
@@ -151,7 +157,7 @@ specification) is in [`docs/PROJECT_DOCUMENTATION.md`](docs/PROJECT_DOCUMENTATIO
 Summary: every functional requirement §2–§22 is implemented, including
 multi-tenant isolation, roles, categories, workflow templates, delegation,
 versioning, audit log, reports and PDF export. Known compromises (link-based
-email, print-based PDF export, SQLite single-writer) are documented there.
+email, print-based PDF export) are documented there.
 
 ## Testing
 
@@ -160,4 +166,4 @@ email, print-based PDF export, SQLite single-writer) are documented there.
 (approve → auto-advance → complete; reject; request-changes → edit → resubmit
 with versions), comments, notifications, multipart attachments (upload /
 access-controlled download), org settings, categories, templates, delegation,
-audit, reports, **and cross-tenant isolation** — 83 checks, all passing.
+audit, reports, **and cross-tenant isolation** — 90 checks, all passing.

@@ -16,7 +16,8 @@ const BASE = `http://127.0.0.1:${PORT}`;
 
 const server = spawn(process.execPath, ['server.js'], {
   cwd: ROOT,
-  env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET_KEY: '' },
+  // Never the live database: the embedded one unless SMOKE_DATABASE_URL names a test database.
+  env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, DATABASE_URL: process.env.SMOKE_DATABASE_URL || '', TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET_KEY: '' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let serverLog = '';
@@ -45,7 +46,7 @@ async function call(pathname, { method = 'GET', body, jar } = {}) {
 }
 
 async function waitForServer() {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       const r = await fetch(BASE + '/api/auth/me');
       if (r.status === 401) return;
@@ -246,10 +247,26 @@ try {
   check('login with new password', r.status === 200);
 
   r = await call('/auth/forgot-password', { method: 'POST', body: { email: 'pat@acme.test' } });
-  check('forgot password generates reset link', r.status === 200 && !!r.data.reset_link, JSON.stringify(r.data));
+  check('forgot password never returns a reset link', r.status === 200 && !JSON.stringify(r.data).includes('token='), JSON.stringify(r.data));
+  const unknown = await call('/auth/forgot-password', { method: 'POST', body: { email: 'nobody@acme.test' } });
+  check('forgot password answers the same for unknown emails', unknown.status === 200 && JSON.stringify(unknown.data) === JSON.stringify(r.data));
+  await call('/auth/forgot-password', { method: 'POST', body: { email: 'pat@acme.test' } });
+  r = await call('/notifications', { jar: alice });
+  check('admin is notified once of a reset request', r.data.items.filter((n) => n.message.includes('pat@acme.test')).length === 1);
+  const patId = (await call('/users', { jar: alice })).data.find((u) => u.email === 'pat@acme.test')?.id;
+  r = await call(`/users/${patId}/reset-link`, { method: 'POST', jar: bob });
+  check('member cannot create a reset link', r.status === 403);
+  r = await call(`/users/${patId}/reset-link`, { method: 'POST', jar: newOrg });
+  check('ISOLATION: other org admin cannot create a reset link', r.status === 404);
+  r = await call(`/users/${patId}/reset-link`, { method: 'POST' });
+  check('signed-out visitor cannot create a reset link', r.status === 401);
+  r = await call(`/users/${patId}/reset-link`, { method: 'POST', jar: alice });
+  check('admin creates a reset link', r.status === 200 && !!r.data.reset_link, JSON.stringify(r.data));
   const resetToken = (r.data.reset_link || '').split('token=')[1] || '';
   r = await call('/auth/reset-password', { method: 'POST', body: { token: resetToken, password: 'ResetPass99' } });
   check('reset password with token works', r.status === 200, JSON.stringify(r.data));
+  r = await call('/auth/reset-password', { method: 'POST', body: { token: resetToken, password: 'ResetPass00' } });
+  check('reset link is single-use', r.status === 404);
   r = await call('/auth/login', { method: 'POST', body: { email: 'pat@acme.test', password: 'ResetPass99' } });
   check('login after reset works', r.status === 200);
 

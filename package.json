@@ -16,8 +16,10 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "compression": "^1.8.1",
     "express": "^4.21.2",
-    "multer": "^2.0.1"
+    "multer": "^2.0.1",
+    "pg": "^8.23.1"
   }
 }

@@ -22,20 +22,20 @@ export function verifyPassword(pw, stored) {
   }
 }
 
-export function createSession(userId) {
+export async function createSession(userId) {
   const token = genToken(32);
   const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
-  db.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
-    .run(token, userId, nowISO(), expires);
+  (await db.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .run(token, userId, nowISO(), expires));
   return token;
 }
 
-export function destroySession(token) {
-  if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+export async function destroySession(token) {
+  if (token) (await db.prepare('DELETE FROM sessions WHERE token = ?').run(token));
 }
 
-export function destroyUserSessions(userId) {
-  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+export async function destroyUserSessions(userId) {
+  (await db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId));
 }
 
 export function parseCookies(req) {
@@ -61,19 +61,19 @@ export function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
 
-export function attachUser(req, _res, next) {
+export async function attachUser(req, _res, next) {
   req.user = null;
   req.org = null;
   req.sessionToken = null;
   const token = parseCookies(req)[COOKIE_NAME];
   if (token) {
-    const row = db.prepare(
+    const row = (await db.prepare(
       'SELECT u.*, s.expires_at AS session_expires FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'
-    ).get(token);
+    ).get(token));
     if (row && row.session_expires > nowISO() && row.status === 'active') {
       req.sessionToken = token;
       req.user = row;
-      req.org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(row.org_id) || null;
+      req.org = (await db.prepare('SELECT * FROM organizations WHERE id = ?').get(row.org_id)) || null;
     }
   }
   next();

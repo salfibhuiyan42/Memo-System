@@ -69,16 +69,15 @@ export async function forgotPasswordView(main) {
   main.innerHTML = `<div class="auth-card">
     <form id="forgot-form" class="auth-form">
       <h2 class="auth-h2">Reset a forgotten password</h2>
-      <p class="muted">Enter your account email. A password-reset link will be generated.</p>
+      <p class="muted">Enter your account email. Your organization's administrators will be notified so one of them can give you a reset link.</p>
       <label class="field"><span>Email</span><input type="email" name="email" required placeholder="you@company.test"></label>
       <div class="turnstile" id="forgot-captcha"></div>
       <div class="form-error" id="fp-error" hidden></div>
-      <button class="btn btn-primary btn-block" type="submit">Generate reset link</button>
+      <button class="btn btn-primary btn-block" type="submit">Request a reset</button>
     </form>
-    <div id="fp-result" hidden>
-      <p class="muted small">Email delivery is not configured in this environment, so the reset link is shown here. In production this link is emailed to the user.</p>
-      <textarea class="input" id="fp-link" rows="3" readonly></textarea>
-      <div class="form-actions"><a class="btn btn-primary" id="fp-go" href="#">Open reset link</a></div>
+    <div id="fp-result" role="status" hidden>
+      <h2 class="auth-h2">Request received</h2>
+      <p class="muted" id="fp-message"></p>
     </div>
     <div class="auth-alt"><a href="#/login">Back to sign in</a></div>
   </div>`;
@@ -90,17 +89,10 @@ export async function forgotPasswordView(main) {
     errEl.hidden = true;
     try {
       const r = await api('/auth/forgot-password', { method: 'POST', body: { email: new FormData(e.target).get('email'), captcha: captcha.token() } });
-      if (r.reset_link) {
-        captcha.remove();
-        main.querySelector('#forgot-form').hidden = true;
-        main.querySelector('#fp-result').hidden = false;
-        main.querySelector('#fp-link').value = r.reset_link;
-        main.querySelector('#fp-go').href = r.reset_link;
-      } else {
-        captcha.reset();
-        errEl.textContent = 'No reset link was generated for that email. Check the address (an administrator can also reset your password).';
-        errEl.hidden = false;
-      }
+      captcha.remove();
+      main.querySelector('#fp-message').textContent = r.message;
+      main.querySelector('#forgot-form').hidden = true;
+      main.querySelector('#fp-result').hidden = false;
     } catch (err) { captcha.reset(); errEl.textContent = err.message; errEl.hidden = false; }
   });
 }

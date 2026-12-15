@@ -196,6 +196,7 @@ export const EVENT_META = {
   password_changed: { label: 'changed their password', cls: 'ev-neutral' },
   password_reset: { label: 'reset their password', cls: 'ev-neutral' },
   password_reset_requested: { label: 'requested a password reset', cls: 'ev-amber' },
+  password_reset_link_created: { label: 'created a password reset link', cls: 'ev-amber' },
   profile_updated: { label: 'updated their profile', cls: 'ev-neutral' },
   department_created: { label: 'created a department', cls: 'ev-neutral' },
   department_updated: { label: 'updated a department', cls: 'ev-neutral' },

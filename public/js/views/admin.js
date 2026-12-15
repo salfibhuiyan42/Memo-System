@@ -148,6 +148,7 @@ export async function usersView(main) {
           <option value="active" ${u.status === 'active' ? 'selected' : ''}>Active</option>
           <option value="inactive" ${u.status === 'inactive' ? 'selected' : ''}>Deactivated</option></select></label>` : ''}
         <label class="field"><span>Reset password <em class="muted">(optional, min 8 chars)</em></span><input class="input" id="u-pass" type="text" placeholder="Leave blank to keep current"></label>
+        ${u.status === 'active' ? '<button class="btn btn-outline btn-sm" id="u-reset-link" type="button">Create password reset link</button>' : ''}
         <div class="modal-actions">
           <button class="btn btn-ghost" data-close>Cancel</button>
           <button class="btn btn-primary" id="u-save">Save</button>
@@ -185,6 +186,25 @@ export async function usersView(main) {
         modal.querySelector('#u-save').textContent = mode === 'create' ? 'Create user' : 'Create invite';
       });
     }
+
+    modal.querySelector('#u-reset-link')?.addEventListener('click', async () => {
+      try {
+        const { reset_link: link } = await api(`/users/${u.id}/reset-link`, { method: 'POST' });
+        const m2 = openModal(`
+          <h3>Password reset link</h3>
+          <p class="muted">Give this only to <b>${esc(u.name)}</b> (${esc(u.email)}), after confirming it is really them. It works once and expires in 1 hour.</p>
+          <textarea class="input" id="reset-link" rows="3" readonly>${esc(link)}</textarea>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" data-close>Close</button>
+            <button class="btn btn-primary" id="copy-reset">Copy link</button>
+          </div>`);
+        m2.querySelector('#reset-link').select();
+        m2.querySelector('#copy-reset').addEventListener('click', () => {
+          navigator.clipboard?.writeText(link);
+          toast('Reset link copied');
+        });
+      } catch (err) { toast(err.message, 'err'); }
+    });
 
     modal.querySelector('#u-save').addEventListener('click', async () => {
       try {

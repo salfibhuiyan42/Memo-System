@@ -63,7 +63,7 @@ org-level dashboards, statistics and audit access.
 | 6.3 | Completed workflows view | ✅ "Completed" scope + dashboard card |
 | 7 | Details page with complete memo + chronological timeline (user, action, timestamp, comment) | ✅ timeline card from the events table |
 | 8 | Comments with author/text/time, chronological, no silent modification, distinction of general vs approval vs rejection vs change-request text | ✅ comments immutable in UI/API; decision notes are displayed on their workflow step and typed events in the timeline |
-| 9 | Attachments: upload/download, name, size, uploader, timestamp, restrictions, memo-scoped permissions, no URL guessing | ✅ size/type limits; access re-checked per download; uploads stored under random names outside static hosting |
+| 9 | Attachments: upload/download, name, size, uploader, timestamp, restrictions, memo-scoped permissions, no URL guessing | ✅ size/type limits; access re-checked per download; files stored in the database, never served as static files |
 | 10 | Notifications for all listed events; in-app; unread identification | ✅ action-required, approved, rejected, changes requested, comment, resubmitted, workflow completed, assigned |
 | 11 | Search within authorized data by number/subject/body/author/department/category/status/priority/date-range | ✅ all filters; tenant boundaries always applied |
 | 12 | User dashboard items + admin org-level info | ✅ personal + admin dashboards |
@@ -85,9 +85,9 @@ org-level dashboards, statistics and audit access.
 |---|---|---|
 | Language | JavaScript (Node.js ≥ 22, ESM) | single language across the stack |
 | Backend | Express 4 | minimal, well-known |
-| Database | SQLite via Node's built-in `node:sqlite` driver | zero-install persistence, real SQL schema, easy to deploy/archive |
+| Database | PostgreSQL: Neon in production (`DATABASE_URL`), embedded PGlite locally and in tests | data survives redeploys; zero-install local runs |
 | Frontend | Vanilla JS SPA (ES modules, hash router), hand-written CSS | no build step — the archive runs with `npm install && npm start` |
-| File uploads | Multer (disk storage, random names) | robust multipart handling |
+| File uploads | Multer (memory storage, bytes saved in Postgres `BYTEA`) | uploads survive redeploys on hosts with wiped disks |
 | Auth | scrypt password hashing (`crypto.scryptSync`, per-user salt), opaque random session tokens in HttpOnly `SameSite=Lax` cookies, sessions persisted in DB | no external auth service needed |
 | Hosting | any Node host (Render/Railway/Fly/VPS/Docker) — Dockerfile included | single-process app |
 | External services | none required (email and object storage are optional integrations) | keeps the demo self-contained |
@@ -116,17 +116,18 @@ org-level dashboards, statistics and audit access.
 └──────────────┬─────────────────────────────┬───────────────────────┘
                │                             │
       ┌────────▼─────────┐         ┌─────────▼──────────┐
-      │ SQLite (WAL)     │         │ Uploads on disk    │
-      │ data/memo.sqlite │         │ data/uploads/*     │
-      │ 11 tables        │         │ random filenames   │
+      │ PostgreSQL       │         │ Uploaded files     │
+      │ Neon (prod) or   │         │ BYTEA tables in    │
+      │ embedded PGlite  │         │ the same database  │
       └──────────────────┘         └────────────────────┘
 ```
 
 - **Frontend** talks only to `/api/*` with JSON or multipart `FormData`.
 - **Authentication** is cookie-based; the middleware resolves the session to a
   user and their organization on every request.
-- **File storage** is the local disk under `DATA_DIR`; downloads stream through
-  an access-checked endpoint, never static hosting.
+- **File storage** is the database itself (`org_logos`, `attachment_files`), so
+  files survive redeploys; downloads go through an access-checked endpoint,
+  never static hosting.
 - **External services:** none mandatory (SMTP/email optional integration
   points are marked in the source).
 
@@ -222,7 +223,7 @@ The system was built with ZCode (GLM) as the AI pair-programmer:
   each file and directing adjustments (e.g. adding delegation and versioning
   after the full specification was read).
 - **Evaluation of generated code:** an automated end-to-end suite
-  (`scripts/smoke.mjs`, 83 checks) was written early and run after every
+  (`scripts/smoke.mjs`, 90 checks) was written early and run after every
   change; it boots the real server on a scratch database and exercises auth,
   workflows, isolation and file handling exactly as an evaluator would.
 - **Errors found & fixed during development** (real examples from the
@@ -239,16 +240,16 @@ The system was built with ZCode (GLM) as the AI pair-programmer:
 
 ## 26.9 Known Limitations
 
-1. **Email is link-based.** Without an SMTP provider, invites and password
-   resets surface the link in the UI (documented in-app); integration points
+1. **Email is link-based.** Without an SMTP provider, invite links are
+   copied by an administrator, and password reset links are created by an
+   administrator (never shown to the requester); integration points
    for real email are marked in the source.
 2. **PDF export uses the browser's print pipeline** (dedicated print view →
    Save as PDF) rather than server-side PDF generation — zero dependencies and
    pixel-perfect, but the user confirms the print dialog.
-3. **SQLite** is single-writer; ideal for a course deployment, but a large
-   production tenant would migrate to PostgreSQL (the data layer is small and
-   all SQL is standard).
-4. **Search** uses SQL `LIKE` — no full-text ranking/stemming.
+3. **Files live in Postgres.** Fine at course scale (10 MB per file limit);
+   a large deployment would move them to object storage such as S3.
+4. **Search** uses SQL `ILIKE` — no full-text ranking/stemming.
 5. Delegation covers whole workflows the principal is waiting on, not
    per-memo delegation; step assignment cannot change after submission
    (editors replace the remaining workflow instead).
